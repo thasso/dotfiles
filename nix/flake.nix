@@ -113,6 +113,24 @@
               doCheck = false;
             });
         })
+        # shaka-packager 3.9.3 builds with -Werror, and abseil-cpp
+        # 20260817.0 deprecated the Base64Escape(view, std::string*) overload
+        # it still calls, so the source no longer compiles. nixpkgs fixed this
+        # in PR #569302 by pinning the package to abseil-cpp_202601 (the branch
+        # shaka vendors upstream), but nixos-unstable has not advanced past that
+        # commit yet. Demoting the one warning class keeps protobuf/abseil on
+        # the cached default versions instead of rebuilding them against the
+        # older abseil. Drop this once the channel includes 8de7916.
+        (final: prev: {
+          shaka-packager = prev.shaka-packager.overrideAttrs (old: {
+            env = (old.env or { }) // {
+              NIX_CFLAGS_COMPILE = toString [
+                (old.env.NIX_CFLAGS_COMPILE or "")
+                "-Wno-error=deprecated-declarations"
+              ];
+            };
+          });
+        })
         # herdr vendors libghostty-vt, whose zig build shells out to
         # xcrun/xcode-select (SDK detection) and Apple's libtool (fat archive),
         # and needs the macOS SDK headers — none of which the nixpkgs build
