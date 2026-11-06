@@ -159,19 +159,53 @@ in
   # step whose state lives in /var/lib/netbird:
   #   sudo netbird up --management-url https://remote.castlabs.com
   #
-  # Two things both daemons touch, hence the ordering after tailscaled:
-  # - DNS: with openresolv, netbird registers its own resolver as the
-  #   exclusive nameserver and forwards everything else to whatever
-  #   /etc/resolv.conf held when it started. Starting after tailscaled makes
-  #   that upstream MagicDNS (100.100.100.100), so *.ts.net keeps resolving.
-  # - Firewall: tailscaled drops 100.64.0.0/10 sources arriving on any
-  #   interface but tailscale0 (ts-input), and NetBird peers usually live in
-  #   that range too. netbird inserts its own `-i wt0 -j ACCEPT` at the top of
-  #   INPUT when it connects, so it must go in after tailscaled's rules.
+  # Both VPNs live in 100.64.0.0/10 (NetBird hands out 100.121.0.0/16), and
+  # tailscaled's ts-input chain DROPs every 100.64.0.0/10 source that does not
+  # arrive on tailscale0, ahead of everything else in INPUT. NetBird's own
+  # accept rules live in its separate nftables table, which cannot override a
+  # drop. Two consequences, each handled below:
+  #
+  # - DNS: with openresolv, netbird makes its resolver the exclusive
+  #   nameserver and forwards the rest to what resolv.conf held before
+  #   (MagicDNS, hence the ordering after tailscaled). By default it serves on
+  #   its wt0 address; a local query to 100.121.x.x has that address as its
+  #   source and comes in on lo, so ts-input dropped every lookup on the host.
+  #   That took down all name resolution, agents included (2026-11-06). A
+  #   loopback address keeps resolver traffic out of 100.64.0.0/10.
+  # - Peers: replies from NetBird peers (100.121.x.x on wt0) hit the same drop.
+  #   netbird-tailscale-exempt RETURNs wt0 traffic out of ts-input so the
+  #   normal NixOS firewall decides (established traffic allowed, new inbound
+  #   refused). Routed Castlabs networks (192.168.x, AWS /32s) were never
+  #   affected. tailscaled rebuilds ts-input whenever it restarts, so the unit
+  #   is partOf tailscaled and re-applies the rule after each restart.
   services.netbird.enable = true;
+  services.netbird.clients.default.dns-resolver.address = "127.0.0.153";
   systemd.services.netbird = {
     after = [ "tailscaled.service" ];
     wants = [ "tailscaled.service" ];
+  };
+  systemd.services.netbird-tailscale-exempt = {
+    description = "Let NetBird (wt0) traffic past Tailscale's CGNAT drop";
+    after = [ "tailscaled.service" ];
+    partOf = [ "tailscaled.service" ];
+    wantedBy = [ "tailscaled.service" "netbird.service" ];
+    path = [ pkgs.iptables ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    # tailscaled creates ts-input asynchronously after it starts.
+    script = ''
+      for _ in $(seq 60); do
+        if iptables -n -L ts-input >/dev/null 2>&1; then
+          iptables -C ts-input -i wt0 -j RETURN 2>/dev/null \
+            || iptables -I ts-input 1 -i wt0 -j RETURN
+          exit 0
+        fi
+        sleep 1
+      done
+      echo "ts-input never appeared; nothing to exempt" >&2
+    '';
   };
 
   # ── Containers (Docker) ───────────────────────────────────
