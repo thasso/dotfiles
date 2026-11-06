@@ -152,6 +152,28 @@ in
     '';
   };
 
+  # NetBird VPN (Castlabs, https://remote.castlabs.com), next to Tailscale.
+  # netbird.service on wt0, WireGuard on UDP 51820 (opened); Tailscale keeps
+  # tailscale0 and 41641, so ports and interfaces never collide. Starts on boot
+  # and reconnects on its own once logged in. The login is a one-time manual
+  # step whose state lives in /var/lib/netbird:
+  #   sudo netbird up --management-url https://remote.castlabs.com
+  #
+  # Two things both daemons touch, hence the ordering after tailscaled:
+  # - DNS: with openresolv, netbird registers its own resolver as the
+  #   exclusive nameserver and forwards everything else to whatever
+  #   /etc/resolv.conf held when it started. Starting after tailscaled makes
+  #   that upstream MagicDNS (100.100.100.100), so *.ts.net keeps resolving.
+  # - Firewall: tailscaled drops 100.64.0.0/10 sources arriving on any
+  #   interface but tailscale0 (ts-input), and NetBird peers usually live in
+  #   that range too. netbird inserts its own `-i wt0 -j ACCEPT` at the top of
+  #   INPUT when it connects, so it must go in after tailscaled's rules.
+  services.netbird.enable = true;
+  systemd.services.netbird = {
+    after = [ "tailscaled.service" ];
+    wants = [ "tailscaled.service" ];
+  };
+
   # ── Containers (Docker) ───────────────────────────────────
   # Rootful Docker; thasso is in the `docker` group above so it can drive
   # containers without sudo. (Note: docker-group access is root-equivalent.)
