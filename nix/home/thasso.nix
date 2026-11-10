@@ -263,6 +263,7 @@ in
   ] ++ lib.optionals (!pkgs.stdenv.isDarwin) [
     clang
     google-chrome
+    coder
 
     # Blender ships its own Python (3.13) with bpy, so `blender --background
     # --python script.py` works out of the box. Extra Python modules for

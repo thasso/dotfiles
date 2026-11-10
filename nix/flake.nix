@@ -69,6 +69,23 @@
         piMono.overlays.default
         (final: prev: { gogcli = final.callPackage ./pkgs/gogcli.nix {}; })
         (final: prev: { tempomat = final.callPackage ./pkgs/tempomat.nix {}; })
+        # coder CLI pinned to the version of the Coder server we log into
+        # (devbox.internal.castlabs.com); the CLI warns on every command when
+        # client and server differ. Bump together with the server.
+        (final: prev: {
+          coder = prev.coder.overrideAttrs (_old: rec {
+            version = "2.37.9";
+            src = final.fetchurl {
+              url = "https://github.com/coder/coder/releases/download/v${version}/coder_${version}_${
+                { x86_64-linux = "linux_amd64"; aarch64-linux = "linux_arm64"; }
+                  .${final.stdenv.hostPlatform.system}}.tar.gz";
+              hash = {
+                x86_64-linux = "sha256-TjlNXDmeC7uRlJUuB/p/89qJPIi8CrVch2OK/iDPcA4=";
+                aarch64-linux = "sha256-V7Wj0E+rGnDZcv75F2eqW2iJTodTMQywVJtujs3fj/A=";
+              }.${final.stdenv.hostPlatform.system};
+            };
+          });
+        })
         # Speech weights for the assistant's dictation and voice conversation.
         # Host packages because the app owns no weights — see the files' own
         # headers for why they are fetchzips (fixed-output ⇒ their paths cannot
