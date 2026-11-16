@@ -12,15 +12,25 @@ in {
     name = lib.mkOption {
       type = lib.types.str;
       default = config.networking.hostName;
-      description = "Runner name shown in Forgejo.";
+      description = ''
+        Instance name: names the systemd unit (forgejo-runner-<name>) and the
+        state directory. Runners no longer report a name to Forgejo.
+      '';
+    };
+    uuid = lib.mkOption {
+      type = lib.types.str;
+      description = ''
+        UUID of the registered runner (the "uuid" field of its .runner file).
+        Not secret; it pairs with the token in tokenSecret.
+      '';
     };
     tokenSecret = lib.mkOption {
       type = lib.types.str;
       default = "forgejo_runner_token";
       description = ''
-        Name of the sops secret holding the runner registration token. Consumed
-        as a systemd EnvironmentFile, so it is rendered as TOKEN=<value> via a
-        sops template.
+        Name of the sops secret holding the runner token (the "token" field of
+        its .runner file, not a registration token) — just the bare token. The
+        module hands it to the daemon via systemd LoadCredential.
       '';
     };
     labels = lib.mkOption {
@@ -30,7 +40,7 @@ in {
         "ubuntu-22.04:docker://catthehacker/ubuntu:act-22.04"
         # Host execution for Nix jobs (`runs-on: native`): builds land in the
         # host /nix/store (cached, reusable). Runs as the unprivileged
-        # gitea-runner user; the nix daemon performs the store writes.
+        # service's DynamicUser; the nix daemon performs the store writes.
         "native:host"
       ];
       description = ''
@@ -77,19 +87,20 @@ in {
 
   config = lib.mkIf cfg.enable {
     sops.secrets.${cfg.tokenSecret} = { };
-    sops.templates."forgejo-runner-token.env".content =
-      "TOKEN=${config.sops.placeholder.${cfg.tokenSecret}}";
 
-    services.gitea-actions-runner = {
-      # Use Forgejo's official runner rather than gitea's act_runner. The
-      # NixOS module is named generically for historical reasons.
-      package = pkgs.forgejo-runner;
+    services.forgejo-runner = {
       instances.${cfg.name} = {
         enable = true;
-        name = cfg.name;
-        url = cfg.url;
-        tokenFile = config.sops.templates."forgejo-runner-token.env".path;
-        labels = cfg.labels;
+        # Runners authenticate with a UUID/token pair; the token reaches the
+        # daemon as a systemd credential, never through the store.
+        settings.server.connections.default = {
+          url = cfg.url;
+          uuid = cfg.uuid;
+          token = null;
+        };
+        secrets.server.connections.default.token_url =
+          config.sops.secrets.${cfg.tokenSecret}.path;
+        settings.runner.labels = cfg.labels;
         # Everything left unset here keeps forgejo-runner's own defaults; the
         # generated config.yaml is the daemon's whole configuration, not an
         # overlay on top of `generate-config`.
@@ -111,7 +122,6 @@ in {
           coreutils
           curl
           gawk
-          gitMinimal
           gnused
           nodejs
           wget
@@ -143,7 +153,7 @@ in {
     # Let `native:host` jobs read the system journal (the runner user is a
     # DynamicUser, so grant the group on the service, not the user). The CI
     # deploy job and the Ops workflow stream unit logs into the job output.
-    systemd.services."gitea-runner-${cfg.name}".serviceConfig.SupplementaryGroups =
+    systemd.services."forgejo-runner-${cfg.name}".serviceConfig.SupplementaryGroups =
       [ "systemd-journal" ];
   };
 }

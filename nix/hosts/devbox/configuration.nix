@@ -297,6 +297,9 @@ in
   services.my-forgejo-runner = {
     enable = true;
     url = "https://git.codecluster.net";
+    # From /var/lib/private/gitea-runner/devbox/.runner (the pre-migration
+    # registration); the matching token lives in sops as forgejo_runner_token.
+    uuid = "7c4ef816-77a5-476e-ad25-90c972432a5d";
   };
 
   # ── Personal assistant ────────────────────────────────────

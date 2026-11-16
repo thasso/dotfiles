@@ -55,7 +55,7 @@ in {
       # the new value from the failing build's "got:" line.
       services.caddy.package = pkgs.caddy.withPlugins {
         plugins = [ "github.com/caddy-dns/hetzner/v2@v2.0.1" ];
-        hash = "sha256-pA1+niwdY+KHHXv/aWanY8+EUoeoZlKt2eKDAJUOLqA=";
+        hash = "sha256-WoQJmy8vRCyfEAHZ6EhMLQneAY9s63Gy0Llkbhl3AoM=";
       };
 
       # Explicit ACME (Let's Encrypt) issuer with the Hetzner DNS-01 challenge.
