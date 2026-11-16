@@ -9,6 +9,11 @@
     # inject its own `Host *` defaults (ForwardAgent, AddKeysToAgent, ...).
     enableDefaultConfig = false;
 
+    # Coder workspaces live in a file we don't manage, so `coder config-ssh
+    # --ssh-config-file ~/.ssh/coder` can rewrite it; ~/.ssh/config itself is a
+    # read-only store symlink. A missing include is ignored by ssh.
+    includes = [ "~/.ssh/coder" ];
+
     # Attribute names are `Host` patterns; values use OpenSSH directive names.
     settings = {
       homelab = {

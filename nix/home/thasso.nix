@@ -245,6 +245,7 @@ in
     pkgs.google-chrome
     pkgs.raycast
     pkgs.lima
+    pkgs.coder
   ] ++ (with pkgs; [
     python314
     uv
