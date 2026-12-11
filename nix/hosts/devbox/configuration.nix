@@ -72,6 +72,21 @@ in
   networking.networkmanager.enable = true;
   users.users.thasso.extraGroups = [ "networkmanager" "wheel" "docker" ];
 
+  # DNS goes through systemd-resolved so Tailscale and NetBird each register
+  # split DNS on their own link instead of fighting over /etc/resolv.conf.
+  # Under openresolv neither could do split DNS: MagicDNS took the whole
+  # resolv.conf and forwarded non-tailnet names to NetBird's 127.0.0.153,
+  # whose upstream was MagicDNS again. That loop flooded both daemons with
+  # timeouts and filled the ephemeral port range with TIME-WAIT sockets to
+  # :53 (2026-12-11). Now resolved routes by domain:
+  #   *.ts.net / tailnet  -> tailscale0 (100.100.100.100)
+  #   internal.castlabs.com, nb.internal.castlabs.com -> wt0 (127.0.0.153)
+  #   everything else     -> enp6s0's DNS from NetworkManager (8.8.8.8/8.8.4.4)
+  # Enabling resolved also switches NetworkManager to dns=systemd-resolved
+  # and turns openresolv off; NetBird (root) and tailscaled talk to resolved
+  # over D-Bus once /etc/resolv.conf is its stub.
+  services.resolved.enable = true;
+
   # Desktop (GNOME on X11/Wayland via GDM)
   services.xserver.enable = true;
   services.displayManager.gdm.enable = true;
@@ -165,10 +180,9 @@ in
   # accept rules live in its separate nftables table, which cannot override a
   # drop. Two consequences, each handled below:
   #
-  # - DNS: with openresolv, netbird makes its resolver the exclusive
-  #   nameserver and forwards the rest to what resolv.conf held before
-  #   (MagicDNS, hence the ordering after tailscaled). By default it serves on
-  #   its wt0 address; a local query to 100.121.x.x has that address as its
+  # - DNS: NetBird registers its resolver with systemd-resolved for its match
+  #   domains only (see services.resolved above). By default it serves on its
+  #   wt0 address; a local query to 100.121.x.x has that address as its
   #   source and comes in on lo, so ts-input dropped every lookup on the host.
   #   That took down all name resolution, agents included (2026-11-06). A
   #   loopback address keeps resolver traffic out of 100.64.0.0/10.
@@ -180,10 +194,6 @@ in
   #   is partOf tailscaled and re-applies the rule after each restart.
   services.netbird.enable = true;
   services.netbird.clients.default.dns-resolver.address = "127.0.0.153";
-  systemd.services.netbird = {
-    after = [ "tailscaled.service" ];
-    wants = [ "tailscaled.service" ];
-  };
   systemd.services.netbird-tailscale-exempt = {
     description = "Let NetBird (wt0) traffic past Tailscale's CGNAT drop";
     after = [ "tailscaled.service" ];
