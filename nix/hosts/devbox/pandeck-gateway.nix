@@ -2,7 +2,7 @@
 # instance in gateway client mode, for the standalone client-mode test
 # (Task-1604). The production instance stays in local mode until Task-1611.
 #
-# Needs a Pandeck pin at or after 6b2757c (#441).
+# Needs a Pandeck pin at or after 6f82c21 (#446).
 #
 # Both names resolve through the existing *.pa.codecluster.net wildcard DNS
 # record; certificates come from the global DNS-01 issuer.
@@ -36,6 +36,8 @@ in
       braveSearch = true;
       # Paste the current Slack user token (xoxp-) on the page (#441, U8).
       slackUserTokens = true;
+      # Tempo token card and the gateway's tempo.api (#446, pin >= 6f82c21).
+      tempo = true;
       atlassian.site = "castlabs.atlassian.net";
     };
     google = {
