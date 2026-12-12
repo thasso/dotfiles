@@ -29,7 +29,10 @@ in
         clientId = googleClientId;
         clientSecretFile = googleSecret;
       };
-      allow.emails = [ "thasso.griebel@gmail.com" ];
+      # The Google client sits in the Castlabs Workspace project, so sign-in
+      # (and relay enrollment, which uses the sole allowed email) is the
+      # Castlabs account.
+      allow.emails = [ "thasso.griebel@castlabs.com" ];
       githubPersonalTokens = true;
       # Key cards for Context7 and Brave web search (#440, pin >= e7a1a91).
       context7 = true;
