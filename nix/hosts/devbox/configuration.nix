@@ -48,6 +48,7 @@ in
     ../../modules/forgejo-runner.nix
     ../../modules/personal-assistant-backup.nix
     ../../modules/pandeck-deploy.nix
+    ./pandeck-gateway.nix
   ];
 
   # Bootloader (BIOS/GRUB — bare-metal AMD box, no EFI)

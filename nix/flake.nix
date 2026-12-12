@@ -66,6 +66,9 @@
       overlays = { nixpkgs.overlays = [
         claudeCode.overlays.default
         codexCli.overlays.default
+        # nixpkgs removed `libz` (an unmaintained zlib fork); codex-cli-nix
+        # still asks for it. Drop once upstream switches to zlib.
+        (final: prev: { codex = prev.codex.override { libz = final.zlib; }; })
         piMono.overlays.default
         (final: prev: { gogcli = final.callPackage ./pkgs/gogcli.nix {}; })
         (final: prev: { tempomat = final.callPackage ./pkgs/tempomat.nix {}; })
