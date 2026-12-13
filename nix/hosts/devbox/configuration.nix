@@ -72,6 +72,10 @@ in
   networking.hostName = "devbox";
   networking.networkmanager.enable = true;
   users.users.thasso.extraGroups = [ "networkmanager" "wheel" "docker" ];
+  # Devbox-only SSH key; merges with the shared key list in modules/common.nix.
+  users.users.thasso.openssh.authorizedKeys.keys = [
+    "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBOB6XVQ2Pgs00ndWw7tQKra3E9uuYWF/RLfSmvfGYPV1p6pzzDB9S0E2M87WbjxlbW+lJvy8hHcVjVLIR8w4LH8="
+  ];
 
   # DNS goes through systemd-resolved so Tailscale and NetBird each register
   # split DNS on their own link instead of fighting over /etc/resolv.conf.
