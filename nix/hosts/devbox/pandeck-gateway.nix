@@ -2,7 +2,7 @@
 # instance in gateway client mode, for the standalone client-mode test
 # (Task-1604). The production instance stays in local mode until Task-1611.
 #
-# Needs a Pandeck pin at or after 6f82c21 (#446).
+# Needs a Pandeck pin at or after 05ed2d2 (#452).
 #
 # Both names resolve through the existing *.pa.codecluster.net wildcard DNS
 # record; certificates come from the global DNS-01 issuer.
@@ -41,6 +41,8 @@ in
       slackUserTokens = true;
       # Tempo token card and the gateway's tempo.api (#446, pin >= 6f82c21).
       tempo = true;
+      # Forgejo token card for this host's Forgejo (#452, pin >= 05ed2d2).
+      forgejo.baseUrl = "https://git.codecluster.net";
       atlassian.site = "castlabs.atlassian.net";
     };
     google = {
