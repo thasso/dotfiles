@@ -90,6 +90,9 @@ in
   # Enabling resolved also switches NetworkManager to dns=systemd-resolved
   # and turns openresolv off; NetBird (root) and tailscaled talk to resolved
   # over D-Bus once /etc/resolv.conf is its stub.
+  # nixpkgs 27.05 stopped enabling resolved by default and fell back to
+  # openresolv, where tailscale wrote resolv.conf with only MagicDNS and every
+  # lookup on the host timed out (2026-12-12). Keep it explicit.
   services.resolved.enable = true;
 
   # Desktop (GNOME on X11/Wayland via GDM)
@@ -197,12 +200,6 @@ in
   #   refused). Routed Castlabs networks (192.168.x, AWS /32s) were never
   #   affected. tailscaled rebuilds ts-input whenever it restarts, so the unit
   #   is partOf tailscaled and re-applies the rule after each restart.
-  #
-  # Name resolution goes through systemd-resolved. nixpkgs 27.05 stopped
-  # enabling it by default and fell back to openresolv, where tailscale wrote
-  # resolv.conf with only MagicDNS and every lookup on the host timed out
-  # (2026-12-12). Keep it explicit.
-  services.resolved.enable = true;
   services.netbird.enable = true;
   services.netbird.clients.default.dns-resolver.address = "127.0.0.153";
   systemd.services.netbird-tailscale-exempt = {
