@@ -54,10 +54,13 @@ in
   # Relay + automatic enrollment. Production stays local (applyToServer off),
   # so the git overlay below reaches only the second instance. https GitHub
   # fetches go through the gateway's PAT route (#445); pushes only for
-  # pushOwners (empty for now: fetch-only until the live push check).
+  # repositories under pushOwners.
   services.personal-assistant.gatewayClient = {
     enable = true;
-    git.enable = true;
+    git = {
+      enable = true;
+      pushOwners = [ "thasso" ];
+    };
   };
 
   # Gateway page behind Caddy; the edge serves TLS with its own self-signed
