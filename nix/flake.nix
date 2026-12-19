@@ -57,7 +57,7 @@
     # history the deploy history. Roll back by deploying an older ref; a release with a
     # migration also needs the DATA_DIR backup from before it.
     personalAssistant = {
-      url = "git+https://github.com/thasso/pandeck.git?ref=main&rev=e8c61656ad3d8cabc0c86a7591aa5639d6e2cb90";
+      url = "git+https://github.com/thasso/pandeck.git?ref=main&rev=4ed4896cee200f9b3ff031891949e3df20685031";
     };
   };
 
