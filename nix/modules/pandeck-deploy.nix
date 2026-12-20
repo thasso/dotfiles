@@ -5,9 +5,27 @@ let
   stateDir = "/var/lib/${unitName}";
   mirror = "${stateDir}/pandeck.git";
 
+  # Restarts the app and its running companion units in ONE systemd
+  # transaction. Companions keep restartIfChanged = false, so a switch leaves
+  # them on the old package; this moves them too. One transaction matters:
+  # systemd stops ordered units in reverse start order, so a companion the app
+  # is After= (the credential gateway) stays up until the app has drained and
+  # starts again before it. Stopped companions stay stopped.
+  # --no-block so the caller's own agent turn can end while the app drains.
+  restart = pkgs.writeShellScriptBin "pandeck-restart" ''
+    set -euo pipefail
+    systemctl=${config.systemd.package}/bin/systemctl
+    units=(${lib.escapeShellArg cfg.appUnit})
+    for unit in ${lib.escapeShellArgs cfg.companionUnits}; do
+      if "$systemctl" is-active --quiet "$unit"; then units+=("$unit"); fi
+    done
+    echo "Queued restart of ''${units[*]} (${cfg.appUnit} drains running agent turns first)"
+    exec "$systemctl" restart --no-block "''${units[@]}"
+  '';
+
   # Root half of `make pandeck`: switches this host onto Pandeck <rev> and
-  # queues the app restart. It deliberately trusts nothing the caller controls
-  # beyond the commit id:
+  # queues the restart (pandeck-restart above). It deliberately trusts nothing
+  # the caller controls beyond the commit id:
   #   - It fetches Pandeck itself (anonymously; the repository is public) and
   #     only accepts a commit on main or a release tag's commit. Pandeck's NixOS
   #     module is evaluated as root, so this is what keeps unmerged branch code
@@ -16,8 +34,6 @@ let
   #     (cfg.flake, baked in at build time), with only the personalAssistant
   #     input overridden. Edits in the dotfiles checkout, which agents can
   #     write, never reach a root switch through here; they need `make switch`.
-  # The restart is --no-block so the caller's own agent turn can end: the
-  # unit's ExecStop drains running turns before the new version starts.
   helper = pkgs.writeShellScript "pandeck-deploy-helper" ''
     set -euo pipefail
     export PATH=${lib.makeBinPath [ pkgs.git pkgs.util-linux pkgs.coreutils ]}:/run/current-system/sw/bin
@@ -54,8 +70,8 @@ let
       --flake '${cfg.flake}#${config.networking.hostName}' \
       --override-input personalAssistant "git+file://${mirror}?ref=$ref&rev=$rev"
 
-    echo "Switched; queued ${cfg.appUnit} restart (it drains running agent turns first)"
-    systemctl restart --no-block ${cfg.appUnit}
+    echo "Switched"
+    ${lib.getExe restart}
   '';
 in {
   options.services.my-pandeck-deploy = {
@@ -84,9 +100,22 @@ in {
       default = "personal-assistant.service";
       description = "The Pandeck server unit restarted after a switch.";
     };
+    companionUnits = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Long-running units from the same Pandeck package that a switch does not
+        restart (restartIfChanged = false). `pandeck-restart` restarts those
+        that are running, together with the app, after every deploy.
+      '';
+      example = [ "personal-assistant-gateway.service" ];
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    # Also the manual path: `sudo pandeck-restart` after a sudo switch.
+    environment.systemPackages = [ restart ];
+
     systemd.services."${unitName}@" = {
       description = "Switch ${config.networking.hostName} onto Pandeck %i";
       # This unit DRIVES the switch it would be restarted by: an activation must

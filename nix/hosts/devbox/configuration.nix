@@ -357,6 +357,9 @@ in
   services.my-pandeck-deploy = {
     enable = true;
     user = "thasso";
+    # Same package as the app, restartIfChanged = false; moved with every
+    # deploy. The own-gateway units are added in pandeck-gateway.nix.
+    companionUnits = [ "personal-assistant-gateway.service" ];
   };
 
   services.personal-assistant = {

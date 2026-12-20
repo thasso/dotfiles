@@ -63,6 +63,15 @@ in
     };
   };
 
+  # The module's units keep restartIfChanged = false, so a switch leaves them on
+  # the old package; deploys restart them with the app. pandeck-client is ours
+  # and restarts on the switch itself.
+  services.my-pandeck-deploy.companionUnits = [
+    "pandeck-vault.service"
+    "pandeck-gateway-edge.service"
+    "pandeck-relay.service"
+  ];
+
   # Gateway page behind Caddy; the edge serves TLS with its own self-signed
   # localhost pair.
   services.caddy.virtualHosts.${gatewayHost}.extraConfig = ''

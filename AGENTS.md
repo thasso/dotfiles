@@ -33,7 +33,12 @@ runs, so:
   app's flake. `restartIfChanged = false` stays as a belt so anything that does
   move the unit cannot interrupt an agent turn as a side effect. A restart means
   a deploy shipped. The flip side: a moved pin takes effect only after
-  `systemctl restart personal-assistant`, which `make pandeck` does.
+  `pandeck-restart`, which `make pandeck` runs. It restarts the app together
+  with the running companion units from the same package, which also keep
+  `restartIfChanged = false` (`services.my-pandeck-deploy.companionUnits`:
+  credential gateway, vault, gateway edge, relay), in one transaction, so the
+  gateway stays up until the app has drained. A new Pandeck long-running unit
+  belongs in that list.
 - **This host configures no packages for the assistant.** No `extraPackages`, no
   recognizer, no model. The agents' toolbox is this host's own profiles, which
   the service PATH ends in; the app declares what it needs in its

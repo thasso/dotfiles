@@ -11,9 +11,11 @@
 # what devbox runs, and each deploy is one local commit (never pushed).
 #
 # Order: pin → lock → switch → commit → queue the restart. A failed switch
-# restores the pin. The restart is queued, not waited for: the unit drains
-# running agent turns before stopping, and the agent that ran this may be one of
-# them, so it has to be able to finish.
+# restores the pin. The restart (`pandeck-restart`, nix/modules/pandeck-deploy.nix)
+# covers the app and the running companion units a switch leaves on the old
+# package (gateway, vault, edge, relay). It is queued, not waited for: the app
+# drains running agent turns before stopping, and the agent that ran this may be
+# one of them, so it has to be able to finish.
 #
 # How it switches depends on the target:
 #   - a commit on main or a release tag goes through pandeck-deploy@<sha>.service
@@ -144,7 +146,7 @@ deploy() {
   local current blocked=0 changes
   current="$(pinned_rev)"
   if [ "$current" = "$rev" ] && [ "$(pinned_url)" = "$url" ]; then
-    log "Already pinned to $label; nothing to deploy (restart with: sudo systemctl restart $UNIT)"
+    log "Already pinned to $label; nothing to deploy (restart with: sudo pandeck-restart)"
     return
   fi
 
@@ -195,9 +197,9 @@ $(describe "$rev")" -- "$FLAKE_NIX" "$FLAKE_LOCK"
 
   # The helper has queued the restart already.
   if [ "$reviewed" != 1 ]; then
-    sudo systemctl restart --no-block "$UNIT"
+    sudo pandeck-restart
   fi
-  log "Restart queued: $UNIT drains running agent turns, then starts $label"
+  log "Restart queued: $UNIT drains running agent turns, then starts $label with its companions"
   log "Follow it with: journalctl -fu $UNIT"
 }
 
