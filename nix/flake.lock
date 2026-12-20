@@ -389,17 +389,17 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797681142,
-        "narHash": "sha256-icc0Rfx+UmuybqtCDQ1ZYFxs1lX7TAuvea24pSftcKs=",
+        "lastModified": 1797759301,
+        "narHash": "sha256-gCoChkfpwh6VhAd6spoFLqC3+Cx90HrN3Jl0H9xRbCI=",
         "ref": "main",
-        "rev": "4ed4896cee200f9b3ff031891949e3df20685031",
-        "revCount": 473,
+        "rev": "eff11e84c5eb88ab597a442a8ad29d1e33d3d918",
+        "revCount": 492,
         "type": "git",
         "url": "https://github.com/thasso/pandeck.git"
       },
       "original": {
         "ref": "main",
-        "rev": "4ed4896cee200f9b3ff031891949e3df20685031",
+        "rev": "eff11e84c5eb88ab597a442a8ad29d1e33d3d918",
         "type": "git",
         "url": "https://github.com/thasso/pandeck.git"
       }
