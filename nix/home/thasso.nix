@@ -246,6 +246,7 @@ in
     pkgs.raycast
     pkgs.lima
     pkgs.coder
+    pkgs.xcodegen
   ] ++ (with pkgs; [
     python314
     uv

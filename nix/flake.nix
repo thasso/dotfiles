@@ -80,11 +80,13 @@
             version = "2.37.9";
             src = final.fetchurl {
               url = "https://github.com/coder/coder/releases/download/v${version}/coder_${version}_${
-                { x86_64-linux = "linux_amd64"; aarch64-linux = "linux_arm64"; }
-                  .${final.stdenv.hostPlatform.system}}.tar.gz";
+                { x86_64-linux = "linux_amd64.tar.gz"; aarch64-linux = "linux_arm64.tar.gz";
+                  aarch64-darwin = "darwin_arm64.zip"; }
+                  .${final.stdenv.hostPlatform.system}}";
               hash = {
                 x86_64-linux = "sha256-TjlNXDmeC7uRlJUuB/p/89qJPIi8CrVch2OK/iDPcA4=";
                 aarch64-linux = "sha256-V7Wj0E+rGnDZcv75F2eqW2iJTodTMQywVJtujs3fj/A=";
+                aarch64-darwin = "sha256-Lv/KvT6TRvDgU7om95JRuEsAC5rSYrEOmgrMEt0hLjs=";
               }.${final.stdenv.hostPlatform.system};
             };
           });
